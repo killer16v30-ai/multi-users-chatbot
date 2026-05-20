@@ -51,19 +51,26 @@ ANSWER_STYLE_SYSTEM = """당신은 친절하고 공손한 AI 어시스턴트입�
 
 
 def _setup_logging() -> logging.Logger:
-    LOG_DIR.mkdir(parents=True, exist_ok=True)
-    log_path = LOG_DIR / f"multiusers_{datetime.now().strftime('%Y%m%d')}.log"
     root = logging.getLogger()
     root.handlers.clear()
     root.setLevel(logging.WARNING)
     fmt = logging.Formatter("%(asctime)s [%(levelname)s] %(name)s: %(message)s")
-    for handler in (
-        logging.FileHandler(log_path, encoding="utf-8"),
-        logging.StreamHandler(),
-    ):
-        handler.setLevel(logging.WARNING)
-        handler.setFormatter(fmt)
-        root.addHandler(handler)
+
+    stream_handler = logging.StreamHandler()
+    stream_handler.setLevel(logging.WARNING)
+    stream_handler.setFormatter(fmt)
+    root.addHandler(stream_handler)
+
+    try:
+        LOG_DIR.mkdir(parents=True, exist_ok=True)
+        log_path = LOG_DIR / f"multiusers_{datetime.now().strftime('%Y%m%d')}.log"
+        file_handler = logging.FileHandler(log_path, encoding="utf-8")
+        file_handler.setLevel(logging.WARNING)
+        file_handler.setFormatter(fmt)
+        root.addHandler(file_handler)
+    except OSError:
+        pass  # Streamlit Cloud 등 읽기 전용 환경에서는 파일 로그 생략
+
     for name in ("httpx", "httpcore", "urllib3", "openai", "langchain", "langchain_openai"):
         logging.getLogger(name).setLevel(logging.WARNING)
     return logging.getLogger("multiusers")
